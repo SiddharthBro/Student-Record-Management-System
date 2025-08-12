@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Record Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-center mb-8 text-blue-600">Student Record Management System</h1>
+        
+        <!-- Add/Edit Student Form -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4" id="formTitle">Add New Student</h2>
+            <form id="studentForm" class="space-y-4">
+                <input type="hidden" id="editingId">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Name</label>
+                        <input type="text" id="name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Roll Number</label>
+                        <input type="text" id="rollNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Age</label>
+                        <input type="number" id="age" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required min="1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Marks</label>
+                        <input type="number" id="marks" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required min="0" max="100">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200">Save Student</button>
+            </form>
+        </div>
+
+        <!-- Search and Sort Controls -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Search</label>
+                    <input type="text" id="searchInput" placeholder="Search by name or roll number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Sort By</label>
+                    <select id="sortSelect" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="name">Name</option>
+                        <option value="rollNumber">Roll Number</option>
+                        <option value="marks">Marks</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students Table -->
+        <div class="bg-white rounded-lg shadow-md overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Roll Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Age</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marks</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="studentTableBody" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Initialize students array from localStorage or empty array
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+
+        // DOM Elements
+        const studentForm = document.getElementById('studentForm');
+        const formTitle = document.getElementById('formTitle');
+        const searchInput = document.getElementById('searchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const studentTableBody = document.getElementById('studentTableBody');
+
+        // Save students to localStorage
+        const saveToLocalStorage = () => {
+            localStorage.setItem('students', JSON.stringify(students));
+        };
+
+        // Render students table
+        const renderStudents = () => {
+            let filteredStudents = [...students];
+            
+            // Apply search filter
+            const searchTerm = searchInput.value.toLowerCase();
+            if (searchTerm) {
+                filteredStudents = filteredStudents.filter(student => 
+                    student.name.toLowerCase().includes(searchTerm) ||
+                    student.rollNumber.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // Apply sort
+            const sortBy = sortSelect.value;
+            filteredStudents.sort((a, b) => {
+                if (sortBy === 'marks') {
+                    return b[sortBy] - a[sortBy];
+                }
+                return a[sortBy].localeCompare(b[sortBy]);
+            });
+
+            // Render table
+            studentTableBody.innerHTML = filteredStudents.map(student => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.rollNumber}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.age}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.marks}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button onclick="editStudent('${student.id}')" class="text-blue-600 hover:text-blue-900 mr-3">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button onclick="deleteStudent('${student.id}')" class="text-red-600 hover:text-red-900">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // Form submit handler
+        studentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = {
+                name: document.getElementById('name').value,
+                rollNumber: document.getElementById('rollNumber').value,
+                age: document.getElementById('age').value,
+                marks: document.getElementById('marks').value
+            };
+
+            const editingId = document.getElementById('editingId').value;
+
+            if (editingId) {
+                // Update existing student
+                const index = students.findIndex(s => s.id === editingId);
+                students[index] = { ...students[index], ...formData };
+            } else {
+                // Add new student
+                students.push({
+                    id: Date.now().toString(),
+                    ...formData
+                });
+            }
+
+            saveToLocalStorage();
+            renderStudents();
+            studentForm.reset();
+            document.getElementById('editingId').value = '';
+            formTitle.textContent = 'Add New Student';
+        });
+
+        // Edit student
+        const editStudent = (id) => {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                document.getElementById('name').value = student.name;
+                document.getElementById('rollNumber').value = student.rollNumber;
+                document.getElementById('age').value = student.age;
+                document.getElementById('marks').value = student.marks;
+                document.getElementById('editingId').value = student.id;
+                formTitle.textContent = 'Edit Student';
+            }
+        };
+
+        // Delete student
+        const deleteStudent = (id) => {
+            if (confirm('Are you sure you want to delete this student?')) {
+                students = students.filter(s => s.id !== id);
+                saveToLocalStorage();
+                renderStudents();
+            }
+        };
+
+        // Search and sort event listeners
+        searchInput.addEventListener('input', renderStudents);
+        sortSelect.addEventListener('change', renderStudents);
+
+        // Initial render
+        renderStudents();
+    </script>
+
+    <style>
+        input[type="text"], input[type="number"], select {
+            border: 1px solid #e2e8f0;
+            padding: 0.5rem;
+        }
+        
+        button:focus, input:focus, select:focus {
+            outline: none;
+            ring: 2px;
+            ring-offset: 2px;
+            ring-blue-500;
+        }
+    </style>
+</body>
+</html>
